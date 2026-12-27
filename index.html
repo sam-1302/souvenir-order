@@ -102,6 +102,11 @@ th{color:var(--g);font-weight:600}td.n,th.n{text-align:right;white-space:nowrap}
  <h3 style="margin:18px 0 0;font-size:16px">Produk dalam pesanan</h3><div id="items"></div>
  <div class="row"><button type="button" class="ghost" id="addi">+ Tambah produk</button><div class="row" style="margin-left:auto;flex:none"><div class="card" style="padding:8px 14px"><small>Total pesanan</small><b id="tot">Rp 0</b></div><div class="card" style="padding:8px 14px"><small>Pelunasan (Sisa tagihan)</small><b id="pl">Rp 0</b></div></div></div>
  <div class="row" style="margin-top:12px"><button id="sv">Simpan pesanan</button><button type="button" class="ghost" id="cl">Kosongkan form</button></div></form></div>
+ <details class="box" id="imbox"><summary style="cursor:pointer;color:var(--g);font-weight:600">Impor pesanan lama dari Excel</summary>
+ <p style="color:var(--mu)">Isi template Excel (satu baris satu produk), blok dari baris judul sampai data terakhir, salin, lalu tempel di bawah. Baris dengan tanggal dan nama yang sama digabung menjadi satu pesanan. Tanpa keterangan Status, pesanan dianggap Lunas. Semua pesanan impor berprogres Selesai.</p>
+ <textarea id="im_tx" rows="7" placeholder="Tempel data dari Excel di sini" style="white-space:pre;font-size:13px"></textarea>
+ <div class="row" style="margin-top:10px"><button type="button" id="im_cek">Periksa data</button><button type="button" id="im_save" style="display:none"></button><button type="button" class="del" id="im_undo" style="display:none"></button></div>
+ <div id="im_pv"></div></details>
  <div class="box"><div class="row"><label style="max-width:320px">Cari<input id="q" placeholder="nama, produk, kontak..."></label></div>
  <div id="grp"></div></div>
 </section>
@@ -121,7 +126,7 @@ th{color:var(--g);font-weight:600}td.n,th.n{text-align:right;white-space:nowrap}
  <div class="box"><h3>Cap &amp; tanda tangan invoice</h3><p style="color:var(--mu)">Upload foto/gambar cap atau tanda tangan. Latar putih otomatis dihapus. Cap tampil di atas tanda tangan. Tersimpan di server, jadi tampil di semua perangkat. Reset cap kembali ke logo PT bawaan, reset tanda tangan menghapusnya.</p><div class="row"><label style="max-width:280px">Upload cap<input type="file" id="capf" accept="image/*"></label><button class="ghost" id="capd">Reset cap</button><span class="pv"><img id="capimg" alt=""><span class="tag" id="capbd"></span></span></div><div class="row" style="margin-top:10px"><label style="max-width:280px">Upload tanda tangan<input type="file" id="sigf" accept="image/*"></label><button class="ghost" id="sigd">Reset tanda tangan</button><span class="pv"><img id="sigimg" alt=""><span class="tag" id="sigbd"></span></span></div></div>
  <div class="box"><h3>Daftar pilihan</h3><p style="color:var(--mu);margin-top:0">Tambah, ubah nama, atau hapus pilihan Kategori, Packaging, Custom, dan tahapan progres pesanan. Urutan tahapan bisa digeser dengan tanda ◀ ▶, dan tahap terakhir dianggap tahap siap diambil. Langsung dipakai di form pesanan dan database produk, tanpa mengubah kode.</p><div id="lists"></div></div>
  <div class="box"><h3>Ganti password</h3><div class="row"><label style="max-width:260px">Password baru (min. 8 karakter)<input id="np" type="password" autocomplete="new-password"></label><label class="shw" style="min-width:0;flex:none"><input type="checkbox" id="shw2"> Tampilkan</label><button id="cp">Simpan password</button></div></div>
- <p style="color:var(--mu);font-size:13px">Versi aplikasi 2.0 · 27 Des 2026</p>
+ <p style="color:var(--mu);font-size:13px">Versi aplikasi 2.1 · 27 Des 2026</p>
 </section>
 </main>
 
@@ -518,4 +523,81 @@ $('#chart').onpointermove=$('#chart').onclick=showTip;$('#chart').onpointerleave
 $$('nav button[data-t=rekap]').forEach(x=>x.addEventListener('click',drawChart));
 addEventListener('resize',drawChart);
 
+
+/* Impor pesanan lama dari Excel / Google Sheets */
+const IMC=[['tp','Tanggal',/^(tanggal|tgl)( pesanan| pesan)?$/],['nama','Nama',/^nama( customer| pembeli)?$/],['prod','Produk',/^(produk|nama produk|barang)$/],['qty','Qty',/^(qty|jumlah)$/],['hrg','Harga Satuan',/^harga( satuan)?$/],['total','Total',/^total( harga)?$/],['kat','Kategori',/^kategori/],['kon','WhatsApp',/^(whatsapp|no whatsapp|no wa|wa|kontak)$/],['jenis','Jenis',/^jenis/],['ch','Channel',/^channel/],['ev','Event',/^(event|acara)/],['pack','Packaging',/^(packaging|kemasan)/],['cus','Custom',/^custom/],['ta','Tanggal Ambil',/^(tanggal|tgl) (ambil|pengambilan)$/],['dp','DP',/^dp/],['st','Status',/^status/]];
+let IMP=null;
+const imDate=v=>{v=String(v||'').trim();if(!v)return'';let y,m,d,x;
+ if(x=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)){y=+x[1];m=+x[2];d=+x[3]}
+ else if(x=v.match(/^(\d{1,2})[\/.\- ](\d{1,2}|[A-Za-z]+)[\/.\- ](\d{4}|\d{2})$/)){d=+x[1];y=+x[3];if(y<100)y+=2000;
+  if(/^\d/.test(x[2]))m=+x[2];else{const k=x[2].toLowerCase().slice(0,3);m=['jan','feb','mar','apr','mei','jun','jul','agu','sep','okt','nov','des'].indexOf(({may:'mei',aug:'agu',agt:'agu',ags:'agu',oct:'okt',dec:'des',nop:'nov',peb:'feb'})[k]||k)+1}}
+ else return null;
+ const t=new Date(y,m-1,d);return y>2000&&y<2100&&t.getMonth()==m-1&&t.getDate()==d?iso(t):null};
+const imNum=v=>{v=String(v||'').replace(/rp\.?|\s/gi,'').replace(/,-$/,'');if(!v)return'';
+ if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(v))v=v.replace(/\./g,'').replace(',','.');
+ else if(/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(v))v=v.replace(/,/g,'');
+ else v=v.replace(',','.');
+ return /^\d+(\.\d+)?$/.test(v)?+v:null};
+const imOpt=(list,v)=>list.find(x=>norm(x)==norm(v));
+function imParse(text){const R=text.split(/\r?\n/).map((l,i)=>({n:i+1,c:l.split('\t').map(x=>x.trim().replace(/^"(.*)"$/,'$1'))})).filter(r=>r.c.some(x=>x));
+ if(!R.length)return{fatal:'Belum ada data yang ditempel.'};
+ if(!R.some(r=>r.c.length>1))return{fatal:'Kolom tidak terbaca. Salin sel langsung dari Excel atau Google Sheets, jangan diketik ulang di sini.'};
+ let col={};const head=R[0].c.map(x=>norm(x.replace(/\*|\(.*?\)/g,'')));
+ if(head.some(h=>IMC[0][2].test(h))&&head.some(h=>IMC[1][2].test(h))){IMC.forEach(([k,,re])=>{const i=head.findIndex(h=>re.test(h));if(i>=0)col[k]=i});R.shift();
+  const miss=['prod','qty'].filter(k=>col[k]==null);if(col.hrg==null&&col.total==null)miss.push('hrg');
+  if(miss.length)return{fatal:'Kolom wajib tidak ada: '+miss.map(k=>IMC.find(c=>c[0]==k)[1]).join(', ')+'.'}}
+ else IMC.forEach(([k],i)=>col[k]=i);
+ const G=new Map(),errs=[],notes=new Set(),newKat=new Set();
+ R.forEach(r=>{const g=k=>col[k]==null?'':(r.c[col[k]]||''),E=[];
+  const tp=imDate(g('tp')),nama=g('nama'),prod=g('prod').replace(/\s+/g,' '),qty=imNum(g('qty')),total=imNum(g('total')),ta=imDate(g('ta')),dp=imNum(g('dp'));let hrg=imNum(g('hrg'));
+  if(!tp)E.push('tanggal kosong atau salah (contoh: 05/01/2026)');else if(tp>tdy())E.push('tanggal di masa depan');
+  if(!nama)E.push('nama kosong');if(!prod)E.push('produk kosong');
+  if(!(qty>0)||!Number.isInteger(qty))E.push('qty harus angka bulat lebih dari 0');
+  if(hrg===''&&total!==''&&total!==null&&qty>0)hrg=total/qty;
+  if(hrg===''||hrg===null)E.push('harga kosong atau bukan angka');
+  if(ta===null)E.push('tanggal ambil salah');if(dp===null)E.push('DP bukan angka');
+  const s=norm(g('st'));let st='Lunas';if(s){if(/^(belum|belum lunas|dp)$/.test(s))st='Belum Lunas';else if(s!='lunas')E.push('status harus Lunas atau Belum Lunas')}
+  const key=(tp||'?'+r.n)+'|'+norm(nama);let o=G.get(key);
+  if(!o){o={tp,nama,ta:'',kon:'',jenis:'',ch:'',ev:'',dp:0,st:'Lunas',items:[],rows:[],bad:false};G.set(key,o)}
+  o.rows.push(r.n);if(E.length){o.bad=true;errs.push('Baris '+r.n+(nama?' ('+nama+')':'')+': '+E.join(', '))}
+  if(ta)o.ta=ta;if(dp>o.dp)o.dp=dp;if(st!='Lunas')o.st=st;if(g('kon'))o.kon=g('kon').replace(/^8/,'08');
+  [['jenis',OPT.jenis,'Jenis'],['ch',OPT.ch,'Channel'],['ev',OPT.ev,'Event']].forEach(([k,list,l])=>{let v=g(k);if(!v)return;if(k=='ch'&&/^(shopee|tokopedia|lazada|marketplace)$/i.test(v))v='Market Place';const m=imOpt(list,v);if(m)o[k]=m;else notes.add(l+' "'+v+'" tidak ada di daftar, dikosongkan')});
+  let kat=g('kat').replace(/\s+/g,' ');if(kat){const m=imOpt(OPT.kat,kat)||[...newKat].find(x=>norm(x)==norm(kat));if(m)kat=m;else newKat.add(kat)}
+  o.items.push({prod,kat,qty,hrg,pack:imOpt(OPT.pack,g('pack'))||g('pack'),cus:imOpt(OPT.cus,g('cus'))||g('cus')})});
+ const sig=o=>o.items.map(t=>norm(t.prod||pName(t))+'*'+(+t.qty)+'*'+Math.round(t.hrg)).sort().join(';');
+ const good=[],dups=[];G.forEach(o=>{if(o.bad)return;if(o.dp>om(o)){errs.push('Baris '+o.rows.join(', ')+' ('+o.nama+'): DP lebih besar dari total');return}
+  const same=D.some(x=>x.tp==o.tp&&norm(x.nama)==norm(o.nama)&&sig({items:x.items.map(t=>({...t,prod:pName(t)}))})==sig(o));(same?dups:good).push(o)});
+ good.sort((a,b)=>a.tp.localeCompare(b.tp));
+ return{good,dups,errs,notes:[...notes],newKat:[...newKat]}}
+const imList=(t,a)=>a.length?`<div class="wb" style="display:block"><b>${t} (${a.length})</b><ul style="margin:6px 0 0;padding-left:18px">${a.slice(0,30).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>${a.length>30?'<small>dan '+(a.length-30)+' lainnya</small>':''}</div>`:'';
+const imPick=()=>IMP?[...IMP.good,...($('#im_dup')&&$('#im_dup').checked?IMP.dups:[])].sort((a,b)=>a.tp.localeCompare(b.tp)):[];
+function imBtn(){const n=imPick().length,b=$('#im_save');b.style.display=n?'':'none';b.textContent='Simpan '+n+' pesanan'}
+function imPreview(){const r=imParse($('#im_tx').value),box=$('#im_pv');IMP=null;
+ if(r.fatal){box.innerHTML=imList('Tidak bisa dibaca',[r.fatal]);return imBtn()}
+ IMP=r;const m={};r.good.forEach(o=>{const k=o.tp.slice(0,7),v=m[k]=m[k]||{n:0,q:0,om:0};v.n++;v.q+=qt(o);v.om+=om(o)});
+ const np=[...new Set(r.good.flatMap(o=>o.items.map(t=>norm(t.prod))))].filter(k=>!P.some(p=>norm(p.nama)==k)).map(k=>r.good.flatMap(o=>o.items).find(t=>norm(t.prod)==k).prod);
+ const tot=r.good.reduce((s,o)=>s+om(o),0);
+ box.innerHTML=(r.good.length?`<div class="scroll"><table><thead><tr><th>Bulan</th><th class="n">Pesanan</th><th class="n">Qty</th><th class="n">Omzet</th></tr></thead><tbody>${Object.keys(m).sort().map(k=>`<tr><td>${BLN[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="n">${m[k].n}</td><td class="n">${m[k].q}</td><td class="n">${rp(m[k].om)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="n"><b>${r.good.length}</b></td><td class="n"><b>${r.good.reduce((s,o)=>s+qt(o),0)}</b></td><td class="n"><b>${rp(tot)}</b></td></tr></tbody></table></div>`:'<p>Tidak ada pesanan baru yang bisa disimpan.</p>')
+  +imList('Baris bermasalah, pesanannya tidak ikut disimpan',r.errs)+imList('Catatan',r.notes)+imList('Produk baru yang akan didaftarkan',np)+imList('Kategori baru yang akan ditambahkan',r.newKat)
+  +(r.dups.length?`<div class="wb" style="display:block">${r.dups.length} pesanan sudah ada di aplikasi (tanggal, nama, dan produk sama), jadi dilewati.<label style="display:flex;gap:8px;min-width:0;margin-top:6px"><input type="checkbox" id="im_dup" style="width:auto"> Tetap simpan juga</label></div>`:'');
+ if($('#im_dup'))$('#im_dup').onchange=imBtn;imBtn()}
+async function imSave(){const L=imPick();if(!L.length)return;
+ if(!ready)return alert('Data belum selesai dimuat.');
+ if(!confirm('Simpan '+L.length+' pesanan ke aplikasi?'))return;
+ const b=Date.now();let id=b,kc=false;
+ IMP.newKat.forEach(k=>{if(!imOpt(OPT.kat,k)&&L.some(o=>o.items.some(t=>t.kat==k))){OPT.kat.push(k);kc=true}});
+ L.forEach(src=>{const items=src.items.map(t=>{let p=P.find(x=>norm(x.nama)==norm(t.prod));if(!p){p={id:++id,nama:t.prod,kat:t.kat||'Lain-lain',hrg:t.hrg,imp:b};P.push(p)}return{pid:p.id,prod:p.nama,kat:p.kat,qty:t.qty,hrg:t.hrg,pack:t.pack,cus:t.cus}});
+  const pre='SK/'+src.tp.replace(/-/g,'')+'/',no=Math.max(100,...D.filter(x=>x.inv&&x.inv.startsWith(pre)).map(x=>parseInt(x.inv.slice(pre.length))||0))+1,ls=src.st=='Lunas';
+  D.push({tp:src.tp,ta:src.ta,sp:'Selesai',nama:src.nama,jenis:src.jenis,ch:src.ch,kon:src.kon,ev:src.ev,dp:src.dp||'',st:src.st,tl:ls?(src.ta||src.tp):'',amb:src.ta,items,id:++id,no,inv:pre+no,imp:b});openGrp(src.tp)});
+ IMP=null;$('#im_tx').value='';$('#im_pv').innerHTML='';imBtn();
+ fillKat('p_kat');fillKat('m_kat');renderLists();rItems();render();imUndoBtn();if(kc)await putLists();await flush();
+ toast(failed?'Data belum tersimpan ke server. Klik status di atas untuk mencoba lagi.':L.length+' pesanan diimpor ✓')}
+const imLast=()=>D.reduce((m,o)=>Math.max(m,o.imp||0),0);
+function imUndoBtn(){const b=imLast(),e=$('#im_undo'),n=D.filter(o=>o.imp==b).length;e.style.display=b?'':'none';if(b)e.textContent='Batalkan impor terakhir ('+n+' pesanan)'}
+function imUndo(){const b=imLast();if(!b)return;const n=D.filter(o=>o.imp==b).length;
+ if(!confirm('Hapus '+n+' pesanan dari impor '+new Date(b).toLocaleString('id-ID')+'?\nPerubahan yang sudah kamu buat pada pesanan itu ikut hilang.'))return;
+ D=D.filter(o=>o.imp!=b);P=P.filter(p=>p.imp!=b||D.some(o=>o.items.some(t=>t.pid==p.id)));if(edit&&!D.some(o=>o.id==edit))clear();save();rItems();render();imUndoBtn();toast('Impor dibatalkan ✓')}
+$('#im_cek').onclick=imPreview;$('#im_save').onclick=imSave;$('#im_undo').onclick=imUndo;
+$('#im_tx').oninput=()=>{IMP=null;$('#im_pv').innerHTML='';imBtn()};
+$('#imbox').addEventListener('toggle',imUndoBtn);
 </script></body></html>
