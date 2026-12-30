@@ -73,7 +73,15 @@ th{color:var(--g);font-weight:600}td.n,th.n{text-align:right;white-space:nowrap}
 #em{position:fixed;inset:0;background:#000b;z-index:14;display:none;overflow-y:auto;overscroll-behavior:contain;padding:16px}#em.on{display:block}
 #em .emb{position:relative;width:min(900px,100%);margin:0 auto}#em .box{margin:0;border-color:var(--g2)}#em #ft{padding-right:52px}#em_x{position:absolute;right:10px;top:10px;z-index:1}
 body.em-on{overflow:hidden}
-.tg{display:grid;grid-template-columns:22px 1fr 1fr 1.4fr;gap:6px;align-items:center;max-width:560px}.tg input{min-width:0}.tg small{color:var(--mu)}
+.tg{container-type:inline-size;max-width:860px}.tg .sub{margin:10px 0 6px}.tg h4 small{color:var(--mu);font:400 12px system-ui,sans-serif}
+.tl{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.tr{display:grid;grid-template-columns:20px minmax(0,1fr) 8px minmax(0,1fr) 24px minmax(0,1.6fr);gap:5px;align-items:center;color:var(--mu);font-size:12px}
+.tr i{font-style:normal;text-align:center;border:1px solid var(--ln);border-radius:99px;width:20px;height:20px;line-height:18px;font-size:11px}
+.tr input{height:34px;min-width:0;padding:4px 6px}
+.rpi{display:flex;align-items:center;border:1px solid var(--ln);border-radius:8px;background:#17110c;padding-left:8px}.rpi input{border:0;background:none}.rpi:focus-within{border-color:var(--g);outline:1px solid var(--g)}.rpi input:focus{outline:0}
+@container (min-width:640px){.tl{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:22px}}
+.pform{display:grid;gap:8px;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr);align-items:end;max-width:860px}.pform label{min-width:0}.pform input,.pform select{height:34px}
+@media(max-width:600px){.pform{grid-template-columns:1fr 1fr}.pform label:first-child{grid-column:span 2}}
 .pmb{max-height:92vh;overflow-y:auto}
 /* tombol naik/turun dan batang gulir mengikuti tema gelap-emas */
 html{color-scheme:dark}
@@ -150,7 +158,7 @@ button,.btn{padding:6px 12px}input,select,textarea{padding:5px 8px}label{font-si
 
 <section class="tab" id="produk">
  <div class="box"><h3 id="pft">Tambah produk</h3><p style="color:var(--mu);margin-top:0">Database produk dipakai di form pesanan dan rekap. Satu produk = satu nama tetap + satu kategori, supaya rekap tidak terpecah karena salah ketik.</p>
- <div class="row"><label style="flex:2;min-width:220px">Nama produk<input id="p_nama"></label><label>Kategori<select id="p_kat"></select></label><label style="max-width:210px">Harga default (Rp, opsional)<input id="p_hrg" type="number" min="0" step="any"></label></div>
+ <div class="pform"><label>Nama produk<input id="p_nama"></label><label>Kategori<select id="p_kat"></select></label><label>Harga default (opsional)<input id="p_hrg" type="number" min="0" step="any"></label></div>
  <div id="p_tier"></div>
  <div class="row" style="margin-top:12px"><button id="p_sv">Simpan produk</button><button class="ghost" id="p_cl">Batal</button></div></div>
  <div class="box" id="p_un"></div>
@@ -164,7 +172,7 @@ button,.btn{padding:6px 12px}input,select,textarea{padding:5px 8px}label{font-si
  <div class="box"><h3>Cap &amp; tanda tangan invoice</h3><p style="color:var(--mu)">Upload foto/gambar cap atau tanda tangan. Latar putih otomatis dihapus. Cap tampil di atas tanda tangan. Tersimpan di server, jadi tampil di semua perangkat. Reset cap kembali ke logo PT bawaan, reset tanda tangan menghapusnya.</p><div class="row"><label style="max-width:280px">Upload cap<input type="file" id="capf" accept="image/*"></label><button class="ghost" id="capd">Reset cap</button><span class="pv"><img id="capimg" alt=""><span class="tag" id="capbd"></span></span></div><div class="row" style="margin-top:10px"><label style="max-width:280px">Upload tanda tangan<input type="file" id="sigf" accept="image/*"></label><button class="ghost" id="sigd">Reset tanda tangan</button><span class="pv"><img id="sigimg" alt=""><span class="tag" id="sigbd"></span></span></div></div>
  <div class="box"><h3>Daftar pilihan</h3><p style="color:var(--mu);margin-top:0">Tambah, ubah nama, atau hapus pilihan Kategori, Packaging, Custom, dan tahapan progres pesanan. Urutan tahapan bisa digeser dengan tanda ◀ ▶, dan tahap terakhir dianggap tahap siap diambil. Langsung dipakai di form pesanan dan database produk, tanpa mengubah kode.</p><div id="lists"></div></div>
  <div class="box"><h3>Ganti password</h3><div class="row"><label style="max-width:260px">Password baru (min. 8 karakter)<input id="np" type="password" autocomplete="new-password"></label><label class="shw" style="min-width:0;flex:none"><input type="checkbox" id="shw2"> Tampilkan</label><button id="cp">Simpan password</button></div></div>
- <p style="color:var(--mu);font-size:13px">Versi aplikasi 2.9 · 30 Des 2026</p>
+ <p style="color:var(--mu);font-size:13px">Versi aplikasi 3.0 · 30 Des 2026</p>
 </section>
 </main>
 
@@ -270,7 +278,8 @@ function priceSync(i,k){const x=IT[i],p=pOf(x);if(k=='hrg')x.man=x.hrg!=='';
  }
 /* harga dikosongkan = kembali ke harga tingkat */
 $('#items').addEventListener('change',e=>{const t=e.target,i=t.dataset.i;if(i==null||t.dataset.k!='hrg'||t.value!=='')return;const x=IT[i],p=pOf(x);if(!p)return;x.man=false;x.hrg=autoHrg(p,x.qty);t.value=x.hrg;$('#s'+i).value=rp(sub(x));calcT()});
-function tierForm(k,T){const v=T||[];$('#'+k+'_tier').innerHTML=`<h4 style="margin:14px 0 4px">Harga bertingkat (opsional)</h4><small style="color:var(--mu)">Isi sendiri rentang qty dan harga satuannya. "Sampai" boleh kosong: berlaku sampai tingkat berikutnya, atau tanpa batas untuk tingkat terakhir.</small><div class="tg" style="margin-top:8px"><span></span><small>Qty dari</small><small>Qty sampai</small><small>Harga satuan (Rp)</small>${[0,1,2,3,4,5].map(i=>`<small>${i+1}</small>${['min','max','hrg'].map(f=>`<input type="number" min="0" step="${f=='hrg'?'any':1}" id="${k}_${f}${i}" value="${v[i]&&v[i][f]||''}" aria-label="Tingkat ${i+1} ${f}">`).join('')}`).join('')}</div>`}
+function tierForm(k,T){const v=T||[],inp=(f,i,ph,lbl)=>`<input type="number" min="0" step="${f=='hrg'?'any':1}" id="${k}_${f}${i}" value="${v[i]&&v[i][f]||''}" placeholder="${ph}" aria-label="Tingkat ${i+1} ${lbl}">`;
+ $('#'+k+'_tier').innerHTML=`<div class="tg"><h4 class="sub">Harga bertingkat <small>(opsional) · "maks" boleh kosong</small></h4><div class="tl">${[0,1,2,3,4,5].map(i=>`<div class="tr"><i>${i+1}</i>${inp('min',i,'min','qty dari')}<span>–</span>${inp('max',i,'maks','qty sampai')}<span>pcs</span><div class="rpi"><span>Rp</span>${inp('hrg',i,'harga','harga satuan')}</div></div>`).join('')}</div></div>`}
 function tierRead(k){const T=[];for(let i=0;i<6;i++){const[a,b,c]=['min','max','hrg'].map(f=>$('#'+k+'_'+f+i).value.trim());if(!a&&!b&&!c)continue;
   const min=+a,max=+b||0,hrg=+c;if(!(min>=1&&Number.isInteger(min))||!(hrg>0))return alert('Tingkat '+(i+1)+': isi "Qty dari" (angka bulat minimal 1) dan harganya.'),null;
   if(b&&(max<min||!Number.isInteger(max)))return alert('Tingkat '+(i+1)+': "Qty sampai" tidak boleh lebih kecil dari "Qty dari".'),null;T.push({min,max,hrg})}
